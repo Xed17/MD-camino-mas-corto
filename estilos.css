@@ -1,0 +1,596 @@
+/* estilos.css — Material Design 3 · Dark · Minimalista */
+
+/* ── Google Fonts ── */
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined');
+
+/* ── MD3 Color Tokens (Light scheme) ── */
+:root {
+  --md-sys-color-primary:            #6750a4;
+  --md-sys-color-on-primary:         #ffffff;
+  --md-sys-color-primary-container:  #eaddff;
+  --md-sys-color-secondary:          #625b71;
+  --md-sys-color-tertiary:           #7d5260;
+  --md-sys-color-error:              #ba1a1a;
+  --md-sys-color-on-error:           #ffffff;
+  --md-sys-color-background:         #fef7ff;
+  --md-sys-color-on-background:      #1d1b20;
+  --md-sys-color-surface:            #fef7ff;
+  --md-sys-color-surface-variant:    #e7e0ec;
+  --md-sys-color-on-surface:         #1d1b20;
+  --md-sys-color-on-surface-variant: #49454f;
+  --md-sys-color-outline:            #79747e;
+  --md-sys-color-outline-variant:    #cac4d0;
+  --md-sys-color-surface-container:  #f3edf7;
+  --md-sys-color-surface-container-high: #ece6f0;
+  --md-sys-color-success:            #386a20;
+  --md-sys-color-on-success:         #ffffff;
+
+  /* Elevation overlays (MD3 light scheme) */
+  --elevation-1: rgba(103,80,164,.05);
+  --elevation-2: rgba(103,80,164,.08);
+  --elevation-3: rgba(103,80,164,.11);
+
+  /* Animaciones */
+  --motion-duration-short:  150ms;
+  --motion-duration-medium: 300ms;
+  --motion-easing:          cubic-bezier(.2,0,0,1);
+}
+
+/* ── Reset mínimo ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: 'Roboto', system-ui, sans-serif;
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-background);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+/* ── Layout principal ── */
+#app {
+  display: grid;
+  grid-template-rows: 56px 1fr;
+  grid-template-columns: 1fr 320px;
+  grid-template-areas:
+    "topbar topbar"
+    "canvas panel";
+  height: 100vh;
+}
+
+/* ── Top App Bar (MD3) ── */
+#topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  z-index: 10;
+}
+
+#topbar h1 {
+  font-size: 1.375rem;
+  font-weight: 400;
+  color: var(--md-sys-color-on-surface);
+  flex: 1;
+}
+
+/* Toolbar de herramientas */
+#toolbar {
+  display: flex;
+  gap: 4px;
+}
+
+/* ── Icon Button (MD3) ── */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  transition: background var(--motion-duration-short) var(--motion-easing),
+              color    var(--motion-duration-short) var(--motion-easing);
+  position: relative;
+  overflow: hidden;
+}
+
+.icon-btn:hover  { background: rgba(0,0,0,.04); }
+.icon-btn:active { background: rgba(0,0,0,.08); }
+
+.icon-btn.active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-primary);
+}
+
+.icon-btn .material-symbols-outlined { font-size: 20px; pointer-events: none; }
+
+/* Tooltip */
+.icon-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%) scale(.9);
+  background: var(--md-sys-color-surface-variant);
+  color: var(--md-sys-color-on-surface);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-duration-short), transform var(--motion-duration-short);
+}
+.icon-btn:hover::after { opacity: 1; transform: translateX(-50%) scale(1); }
+
+/* Separador vertical */
+.separator {
+  width: 1px;
+  height: 24px;
+  background: var(--md-sys-color-outline-variant);
+  margin: 0 4px;
+}
+
+/* ── Canvas ── */
+#canvas-area {
+  grid-area: canvas;
+  position: relative;
+  overflow: hidden;
+  background: var(--md-sys-color-background);
+}
+
+#cy {
+  width: 100%;
+  height: 100%;
+}
+
+/* Indicador de modo actual */
+#modo-label {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  font-size: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container);
+  padding: 4px 10px;
+  border-radius: 100px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  pointer-events: none;
+  transition: opacity var(--motion-duration-short);
+}
+
+/* ── Panel lateral ── */
+#panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--md-sys-color-surface-container);
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+  overflow-y: auto;
+  padding: 16px 12px;
+  gap: 16px;
+}
+
+/* ── Card (MD3 Filled Card) ── */
+.card {
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.card-title {
+  font-size: .6875rem;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-bottom: 12px;
+}
+
+/* ── Select (MD3 Outlined) ── */
+.md-select {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--md-sys-color-outline);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--motion-duration-short);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%2379747e'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 32px;
+}
+
+.md-select:focus { border-color: var(--md-sys-color-primary); }
+.md-select option { background: var(--md-sys-color-surface-container-high); }
+
+/* ── Botón Filled (MD3) ── */
+.btn-filled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 24px;
+  border-radius: 100px;
+  border: none;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-family: inherit;
+  font-size: .875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: box-shadow var(--motion-duration-short),
+              background var(--motion-duration-short);
+}
+
+.btn-filled:hover  { box-shadow: 0 1px 3px rgba(0,0,0,.5); filter: brightness(1.08); }
+.btn-filled:active { filter: brightness(.95); }
+.btn-filled:disabled {
+  background: rgba(29,27,32,.12);
+  color: rgba(29,27,32,.38);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Botón Tonal */
+.btn-tonal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 24px;
+  border-radius: 100px;
+  border: none;
+  background: var(--md-sys-color-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: inherit;
+  font-size: .875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--motion-duration-short);
+  margin-top: 6px;
+}
+.btn-tonal:hover { background: rgba(73,69,79,.7); }
+
+/* ── Resultados ── */
+#resultados-container { display: none; }
+#resultados-container.visible { display: block; }
+
+.resultado-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  font-size: .8125rem;
+  gap: 8px;
+}
+.resultado-item:last-child { border-bottom: none; }
+
+.resultado-path {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: 'Roboto Mono', monospace;
+  font-size: .75rem;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resultado-costo {
+  font-weight: 500;
+  color: var(--md-sys-color-success);
+  white-space: nowrap;
+}
+
+.resultado-inf {
+  color: var(--md-sys-color-error);
+  font-size: .75rem;
+}
+
+/* ── Matriz de adyacencia ── */
+#matriz-section {
+  padding: 0 12px 12px;
+}
+
+.matriz-scroll {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 200px;
+  border-radius: 8px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+#matriz-tabla {
+  border-collapse: collapse;
+  font-size: .6875rem;
+  font-family: 'Roboto Mono', monospace;
+  width: 100%;
+}
+
+#matriz-tabla th, #matriz-tabla td {
+  padding: 5px 8px;
+  text-align: center;
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  min-width: 36px;
+}
+
+#matriz-tabla th {
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+#matriz-tabla td { color: var(--md-sys-color-on-surface); }
+#matriz-tabla td.celda-cero    { color: var(--md-sys-color-outline); }
+#matriz-tabla td.celda-inf     { color: var(--md-sys-color-outline); }
+#matriz-tabla td.celda-ruta    { background: rgba(103,80,164,.15); color: var(--md-sys-color-primary); }
+
+/* ── Modal (MD3 Dialog) ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-duration-medium) var(--motion-easing);
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal {
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: 28px;
+  padding: 24px;
+  min-width: 280px;
+  max-width: 360px;
+  width: 90%;
+  transform: scale(.95) translateY(8px);
+  transition: transform var(--motion-duration-medium) var(--motion-easing);
+  box-shadow: 0 4px 32px rgba(0,0,0,.12);
+}
+
+.modal-overlay.open .modal {
+  transform: scale(1) translateY(0);
+}
+
+.modal h3 {
+  font-size: 1.125rem;
+  font-weight: 400;
+  color: var(--md-sys-color-on-surface);
+  margin-bottom: 8px;
+}
+
+.modal p {
+  font-size: .875rem;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-bottom: 20px;
+}
+
+/* Input MD3 Outlined */
+.md-input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 4px;
+  border: 1px solid var(--md-sys-color-outline);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: 1rem;
+  outline: none;
+  margin-bottom: 20px;
+  transition: border-color var(--motion-duration-short);
+}
+.md-input:focus { border-color: var(--md-sys-color-primary); outline: 2px solid var(--md-sys-color-primary); outline-offset: -1px; }
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Botón Text (MD3) */
+.btn-text {
+  padding: 10px 12px;
+  border-radius: 100px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  font-family: inherit;
+  font-size: .875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--motion-duration-short);
+}
+.btn-text:hover { background: rgba(103,80,164,.08); }
+
+/* Snackbar */
+#snackbar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--md-sys-color-surface-variant);
+  color: var(--md-sys-color-on-surface);
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: .875rem;
+  z-index: 200;
+  box-shadow: 0 3px 12px rgba(0,0,0,.5);
+  transition: transform var(--motion-duration-medium) var(--motion-easing);
+  pointer-events: none;
+  white-space: nowrap;
+}
+#snackbar.show {
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Chip de pasos */
+#pasos-info {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 100px;
+  background: var(--md-sys-color-surface-variant);
+  font-size: .75rem;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 4px;
+}
+#pasos-info.visible { display: flex; }
+
+/* Scrollbar mínima */
+::-webkit-scrollbar       { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--md-sys-color-outline); border-radius: 4px; }
+
+/* ── Reproductor paso a paso ── */
+#reproductor { transition: opacity var(--motion-duration-medium); }
+
+#repr-controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+#repr-progreso-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+#repr-slider {
+  flex: 1;
+  accent-color: var(--md-sys-color-primary);
+  cursor: pointer;
+  height: 4px;
+}
+
+#repr-contador {
+  font-size: .75rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: 'Roboto Mono', monospace;
+  white-space: nowrap;
+  min-width: 48px;
+  text-align: right;
+}
+
+#repr-velocidad-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: .8125rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+#repr-velocidad-container .md-select { width: auto; flex: 1; }
+
+#repr-log {
+  background: var(--md-sys-color-surface-container);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  min-height: 42px;
+}
+
+#repr-desc {
+  font-size: .8125rem;
+  color: var(--md-sys-color-on-surface);
+  font-family: 'Roboto Mono', monospace;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+#repr-distancias-scroll {
+  overflow-x: auto;
+  max-height: 120px;
+  border-radius: 8px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+#repr-distancias-tabla {
+  border-collapse: collapse;
+  font-size: .6875rem;
+  font-family: 'Roboto Mono', monospace;
+  width: 100%;
+}
+
+#repr-distancias-tabla th,
+#repr-distancias-tabla td {
+  padding: 4px 6px;
+  text-align: center;
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  min-width: 32px;
+}
+
+#repr-distancias-tabla th {
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  position: sticky; top: 0; z-index: 1;
+}
+
+#repr-distancias-tabla td.celda-actual {
+  background: rgba(103,80,164,.2);
+  color: var(--md-sys-color-primary);
+  font-weight: 500;
+}
+
+#repr-distancias-tabla td.celda-mejorada {
+  background: rgba(56,106,32,.15);
+  color: var(--md-sys-color-success);
+}
+
+/* Toggle de animación */
+#animacion-toggle-container {
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+.toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .8125rem;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.toggle-label input[type="checkbox"] {
+  accent-color: var(--md-sys-color-primary);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}

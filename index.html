@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Rutas Más Cortas — Dijkstra & Floyd-Warshall</title>
+  <meta name="description" content="Simulador web interactivo para encontrar la ruta más corta en grafos dirigidos y ponderados usando los algoritmos de Dijkstra y Floyd-Warshall." />
+
+  <!-- Cytoscape.js (librería de grafos) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.29.2/cytoscape.min.js"></script>
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="estilos.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══ Top App Bar ═══════════════════════════════════════════════════════ -->
+  <header id="topbar" role="banner">
+    <h1>Rutas Más Cortas en Grafos</h1>
+
+    <div id="toolbar" role="toolbar" aria-label="Herramientas de edición">
+
+      <!-- Modos de edición -->
+      <button id="btn-add-node"  class="icon-btn" data-tooltip="Agregar nodo (N)" aria-label="Agregar nodo" title="">
+        <span class="material-symbols-outlined">add_circle</span>
+      </button>
+      <button id="btn-add-edge"  class="icon-btn" data-tooltip="Agregar arco (E)" aria-label="Agregar arco" title="">
+        <span class="material-symbols-outlined">arrow_forward</span>
+      </button>
+      <button id="btn-select"    class="icon-btn active" data-tooltip="Seleccionar / Mover (S)" aria-label="Seleccionar" title="">
+        <span class="material-symbols-outlined">near_me</span>
+      </button>
+      <button id="btn-delete"    class="icon-btn" data-tooltip="Eliminar elemento (Del)" aria-label="Eliminar elemento" title="">
+        <span class="material-symbols-outlined">delete</span>
+      </button>
+
+      <div class="separator" role="separator"></div>
+
+      <!-- Acciones globales -->
+      <button id="btn-ejemplo" class="icon-btn" data-tooltip="Cargar ejemplo" aria-label="Cargar grafo de ejemplo" title="">
+        <span class="material-symbols-outlined">folder_open</span>
+      </button>
+      <button id="btn-clear" class="icon-btn" data-tooltip="Limpiar todo" aria-label="Limpiar grafo" title="">
+        <span class="material-symbols-outlined">restart_alt</span>
+      </button>
+
+    </div>
+  </header>
+
+  <!-- ═══ Lienzo Cytoscape ═══════════════════════════════════════════════════ -->
+  <main id="canvas-area" role="main" aria-label="Lienzo del grafo">
+    <div id="cy" aria-label="Área de dibujo del grafo"></div>
+    <div id="modo-label" aria-live="polite">Modo: Seleccionar</div>
+  </main>
+
+  <!-- ═══ Panel lateral ═══════════════════════════════════════════════════════ -->
+  <aside id="panel" aria-label="Panel de control">
+
+    <!-- ── Configuración del Algoritmo ── -->
+    <section class="card" aria-labelledby="cfg-title">
+      <p class="card-title" id="cfg-title">Algoritmo</p>
+
+      <label for="sel-algoritmo" style="font-size:.8125rem; color:var(--md-sys-color-on-surface-variant); display:block; margin-bottom:6px;">
+        Método de resolución
+      </label>
+      <select id="sel-algoritmo" class="md-select" aria-label="Seleccionar algoritmo">
+        <option value="dijkstra">Dijkstra</option>
+        <option value="floyd">Floyd-Warshall</option>
+      </select>
+
+      <!-- Nodo origen (solo visible para Dijkstra o filtro Floyd) -->
+      <div id="origen-container" style="margin-top:12px;">
+        <label for="sel-origen" style="font-size:.8125rem; color:var(--md-sys-color-on-surface-variant); display:block; margin-bottom:6px;">
+          Nodo origen
+        </label>
+        <select id="sel-origen" class="md-select" aria-label="Seleccionar nodo origen">
+          <option value="">— Seleccionar —</option>
+        </select>
+      </div>
+
+      <!-- Nodo destino (solo para Floyd con filtro) -->
+      <div id="destino-container" style="display:none; margin-top:12px;">
+        <label for="sel-destino" style="font-size:.8125rem; color:var(--md-sys-color-on-surface-variant); display:block; margin-bottom:6px;">
+          Nodo destino <span style="opacity:.6;">(opcional)</span>
+        </label>
+        <select id="sel-destino" class="md-select" aria-label="Seleccionar nodo destino">
+          <option value="">— Todos los pares —</option>
+        </select>
+      </div>
+
+      <!-- Toggle de animación -->
+      <div id="animacion-toggle-container">
+        <label class="toggle-label">
+          <input type="checkbox" id="chk-animacion" />
+          <span>Animación paso a paso</span>
+        </label>
+      </div>
+
+      <div style="margin-top:16px;">
+        <button id="btn-ejecutar" class="btn-filled" disabled aria-label="Ejecutar algoritmo">
+          <span class="material-symbols-outlined" style="font-size:18px;">play_arrow</span>
+          Ejecutar
+        </button>
+        <button id="btn-limpiar-resultado" class="btn-tonal" style="display:none;" aria-label="Limpiar resultado">
+          Limpiar resultado
+        </button>
+      </div>
+
+      <!-- Info pasos -->
+      <div id="pasos-info" role="status" aria-live="polite">
+        <span class="material-symbols-outlined" style="font-size:16px;">info</span>
+        <span id="pasos-texto"></span>
+      </div>
+    </section>
+
+    <!-- ── Reproductor paso a paso ── -->
+    <section class="card" id="reproductor" style="display:none;" aria-labelledby="repr-title">
+      <p class="card-title" id="repr-title">Animación paso a paso</p>
+
+      <!-- Controles de reproducción -->
+      <div id="repr-controles">
+        <button id="repr-prev"  class="icon-btn" data-tooltip="Anterior" aria-label="Paso anterior">
+          <span class="material-symbols-outlined">skip_previous</span>
+        </button>
+        <button id="repr-play"  class="icon-btn" data-tooltip="Reproducir" aria-label="Reproducir">
+          <span class="material-symbols-outlined">play_arrow</span>
+        </button>
+        <button id="repr-next"  class="icon-btn" data-tooltip="Siguiente" aria-label="Siguiente paso">
+          <span class="material-symbols-outlined">skip_next</span>
+        </button>
+        <button id="repr-end"   class="icon-btn" data-tooltip="Ir al final" aria-label="Saltar al final">
+          <span class="material-symbols-outlined">last_page</span>
+        </button>
+      </div>
+
+      <!-- Barra de progreso -->
+      <div id="repr-progreso-container">
+        <input type="range" id="repr-slider" min="0" max="0" value="0" step="1"
+               aria-label="Progreso de la animación" />
+        <span id="repr-contador">0 / 0</span>
+      </div>
+
+      <!-- Velocidad -->
+      <div id="repr-velocidad-container">
+        <label for="repr-velocidad">Velocidad</label>
+        <select id="repr-velocidad" class="md-select">
+          <option value="1500">Lenta</option>
+          <option value="800" selected>Normal</option>
+          <option value="300">Rápida</option>
+        </select>
+      </div>
+
+      <!-- Log del paso actual -->
+      <div id="repr-log" aria-live="polite">
+        <p id="repr-desc">—</p>
+      </div>
+
+      <!-- Tabla de distancias del paso actual -->
+      <div id="repr-distancias-scroll">
+        <table id="repr-distancias-tabla" aria-label="Distancias en el paso actual">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Resultados ── -->
+    <section class="card" id="resultados-container" aria-labelledby="res-title">
+      <p class="card-title" id="res-title">Resultados</p>
+      <div id="resultados-lista" role="list" aria-label="Lista de rutas mínimas"></div>
+    </section>
+
+    <!-- ── Matriz de adyacencia ── -->
+    <section id="matriz-section" aria-labelledby="mat-title">
+      <p class="card-title" id="mat-title" style="margin-bottom:8px;">Matriz de adyacencia</p>
+      <div class="matriz-scroll" role="region" aria-label="Matriz de adyacencia del grafo">
+        <table id="matriz-tabla" aria-label="Matriz de costos">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="matriz-vacia" style="font-size:.8125rem; color:var(--md-sys-color-on-surface-variant); margin-top:8px;">
+        El grafo está vacío.
+      </p>
+    </section>
+
+  </aside>
+</div><!-- /#app -->
+
+<!-- ═══ Modal: Ingresar peso de arista ═══════════════════════════════════════ -->
+<div id="modal-peso" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-peso-title">
+  <div class="modal">
+    <h3 id="modal-peso-title">Peso de la arista</h3>
+    <p id="modal-peso-desc">Ingresa el costo o peso de esta conexión (valor numérico no negativo).</p>
+    <input id="input-peso" class="md-input" type="number" min="0" step="any" placeholder="Ej: 5" aria-label="Peso de la arista" />
+    <div class="modal-actions">
+      <button id="modal-peso-cancelar" class="btn-text">Cancelar</button>
+      <button id="modal-peso-ok"       class="btn-text">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Snackbar de notificaciones ═══════════════════════════════════════════ -->
+<div id="snackbar" role="status" aria-live="polite"></div>
+
+<!-- ═══ Scripts ══════════════════════════════════════════════════════════════ -->
+<script src="grafo.js"></script>
+<script src="algoritmos.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
