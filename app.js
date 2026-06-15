@@ -40,6 +40,7 @@ let reprAlgoritmo         = '';     // 'dijkstra' | 'floyd'
 let reprOrigenIdx         = -1;     // Índice del nodo origen (Dijkstra)
 let reprFinalDistancias   = [];     // Distancias finales
 let reprFinalPredecesores = [];     // Predecesores finales
+let reprFinalRecorridos   = [];     // Recorridos finales
 let reprAdyacenciaInicial = [];     // Matriz de adyacencia inicial
 
 // ─── Inicialización ───────────────────────────────────────────────────────────
@@ -63,16 +64,16 @@ function inicializarCytoscape() {
       {
         selector: 'node',
         style: {
-          'background-color':    '#6750a4', // Primary MD3 Light
-          'border-color':        '#6750a4',
-          'border-width':        2,
-          'color':               '#ffffff', // On-primary
+          'background-color':    '#ffffff', // Outlined: white fill
+          'border-color':        '#6750a4', // Primary border
+          'border-width':        3,
+          'color':               '#6750a4', // Primary text color
           'label':               'data(label)',
           'text-valign':         'center',
           'text-halign':         'center',
           'font-family':         'Roboto, sans-serif',
-          'font-size':           '14px',
-          'font-weight':         '500',
+          'font-size':           '15px',
+          'font-weight':         'bold',
           'width':               44,
           'height':              44,
           'cursor':              'pointer',
@@ -81,58 +82,69 @@ function inicializarCytoscape() {
       {
         selector: 'node:selected',
         style: {
-          'border-color': '#7d5260', // Tertiary
-          'border-width': 3,
+          'border-color': '#7d5260', // Tertiary border
+          'border-width': 4,
         },
       },
       {
         selector: 'node.origen',
         style: {
-          'background-color': '#386a20', // Success MD3 Light
+          'background-color': '#386a20', // Success filled
           'border-color':     '#386a20',
-          'color':            '#ffffff', // On-success
+          'color':            '#ffffff', // White text
         },
       },
       {
         selector: 'node.en-ruta',
         style: {
-          'background-color': '#eaddff', // Primary Container
+          'background-color': '#6750a4', // Primary filled
           'border-color':     '#6750a4',
-          'color':            '#21005d', // On-primary-container
+          'color':            '#ffffff', // White text
         },
       },
       {
         selector: 'node.visitado',
         style: {
-          'background-color': '#e7e0ec', // Surface Variant
-          'border-color':     '#79747e', // Outline
-          'color':            '#49454f', // On-surface-variant
+          'background-color': '#ece6f0', // Surface Container High
+          'border-color':     '#79747e', // Outline border
+          'border-width':     2.5,
+          'color':            '#49454f', // On-surface-variant text
         },
       },
       {
         selector: 'node.procesando',
         style: {
-          'background-color': '#7d5260', // Tertiary
+          'background-color': '#7d5260', // Tertiary filled
           'border-color':     '#7d5260',
           'border-width':     3,
-          'color':            '#ffffff', // On-tertiary
+          'color':            '#ffffff', // White text
+        },
+      },
+      {
+        selector: 'node.en-ruta-alt',
+        style: {
+          'background-color': '#ffffff', // Outlined alternative
+          'border-color':     '#7d5260', // Tertiary outline
+          'border-width':     3,
+          'color':            '#7d5260', // Tertiary text color
         },
       },
       {
         selector: 'edge',
         style: {
-          'line-color':            '#79747e', // Outline
-          'target-arrow-color':    '#79747e',
+          'line-color':            '#5a5760', // Darker gray for contrast
+          'target-arrow-color':    '#5a5760',
           'target-arrow-shape':    'triangle',
           'curve-style':           'bezier',
-          'width':                 2,
+          'width':                 2.5, // Thicker default edge
           'label':                 'data(label)',
           'font-family':           'Roboto Mono, monospace',
-          'font-size':             '11px',
-          'color':                 '#1d1b20', // On-background
-          'text-background-color': '#fef7ff', // Background claro
+          'font-size':             '12px',
+          'font-weight':           '500',
+          'color':                 '#1d1b20', // High contrast text
+          'text-background-color': '#fef7ff', // Clean background overlay
           'text-background-opacity': 1,
-          'text-background-padding': '2px',
+          'text-background-padding': '3px',
           'arrow-scale':           1.2,
         },
       },
@@ -146,9 +158,18 @@ function inicializarCytoscape() {
       {
         selector: 'edge.en-ruta',
         style: {
-          'line-color':         '#6750a4', // Primary
+          'line-color':         '#6750a4', // Primary path color
           'target-arrow-color': '#6750a4',
-          'width':              3,
+          'width':              4.5, // Very thick highlight
+        },
+      },
+      {
+        selector: 'edge.en-ruta-alt',
+        style: {
+          'line-color':         '#7d5260', // Tertiary path color
+          'target-arrow-color': '#7d5260',
+          'line-style':         'dashed',
+          'width':              4,
         },
       },
       {
@@ -156,7 +177,7 @@ function inicializarCytoscape() {
         style: {
           'line-color':         '#386a20', // Success
           'target-arrow-color': '#386a20',
-          'width':              2.5,
+          'width':              3.5, // Thicker relax highlight
         },
       },
     ],
@@ -541,18 +562,20 @@ function ejecutarDijkstra(matriz, orden, origenId) {
 }
 
 function ejecutarFloyd(matriz, orden, origenId, destinoId) {
-  const { distancias, predecesores, pasos } = floydWarshall(matriz);
+  const { distancias, predecesores, recorridos, pasos } = floydWarshall(matriz);
 
   const animarPasos = document.getElementById('chk-animacion').checked;
   if (animarPasos && pasos.length > 0) {
     reprFinalDistancias = distancias;
     reprFinalPredecesores = predecesores;
+    reprFinalRecorridos = recorridos;
     iniciarReproductor(pasos, orden, 'floyd', -1, matriz);
     return;
   }
 
   // Resultados textuales
   mostrarResultadosFloyd(distancias, predecesores, orden, origenId, destinoId);
+  mostrarMatricesFloyd(distancias, recorridos, orden);
 
   document.getElementById('pasos-info').classList.add('visible');
   document.getElementById('pasos-texto').textContent = `${pasos.length} iteraciones internas`;
@@ -576,6 +599,8 @@ function ejecutarFloyd(matriz, orden, origenId, destinoId) {
 
 // ─── Visualización de resultados ─────────────────────────────────────────────
 
+// ─── Visualización de resultados ─────────────────────────────────────────────
+
 function mostrarResultadosDijkstra(distancias, predecesores, orden, origenIdx, origenId) {
   const contenedor = document.getElementById('resultados-container');
   const lista      = document.getElementById('resultados-lista');
@@ -583,26 +608,8 @@ function mostrarResultadosDijkstra(distancias, predecesores, orden, origenIdx, o
 
   for (let j = 0; j < orden.length; j++) {
     if (j === origenIdx) continue;
-    const nodo  = grafo.nodos.get(orden[j]);
-    const dist  = distancias[j];
-    const div   = document.createElement('div');
-    div.className = 'resultado-item';
-    div.setAttribute('role', 'listitem');
-
-    const ruta = dist < Infinity
-      ? reconstruirRutaDijkstra(predecesores, origenIdx, j)
-      : null;
-
-    const rutaLabels = ruta
-      ? ruta.map((idx) => grafo.nodos.get(orden[idx])?.label ?? idx).join(' → ')
-      : '—';
-
-    div.innerHTML = `
-      <span class="resultado-path" title="${rutaLabels}">${rutaLabels}</span>
-      ${dist < Infinity
-        ? `<span class="resultado-costo">${dist}</span>`
-        : `<span class="resultado-inf">Sin ruta</span>`}
-    `;
+    const destinoId = orden[j];
+    const div = crearAcordeonDeCaminos(origenId, destinoId, distancias[j], orden);
     lista.appendChild(div);
   }
 
@@ -619,39 +626,14 @@ function mostrarResultadosFloyd(distancias, predecesores, orden, origenId, desti
 
   // Si hay origen y destino definidos, mostrar solo ese par
   if (origenId && destinoId && origenId !== destinoId && origenIdx !== -1 && destinoIdx !== -1) {
-    const dist = distancias[origenIdx][destinoIdx];
-    const ruta = dist < Infinity ? reconstruirRutaFloyd(predecesores, origenIdx, destinoIdx) : null;
-    const rutaLabels = ruta
-      ? ruta.map((idx) => grafo.nodos.get(orden[idx])?.label ?? idx).join(' → ')
-      : '—';
-
-    const div = document.createElement('div');
-    div.className = 'resultado-item';
-    div.innerHTML = `
-      <span class="resultado-path" title="${rutaLabels}">${rutaLabels}</span>
-      ${dist < Infinity
-        ? `<span class="resultado-costo">${dist}</span>`
-        : `<span class="resultado-inf">Sin ruta</span>`}
-    `;
+    const div = crearAcordeonDeCaminos(origenId, destinoId, distancias[origenIdx][destinoIdx], orden);
     lista.appendChild(div);
 
   } else if (origenId && origenIdx !== -1) {
     // Mostrar desde el origen a todos los demás
     for (let j = 0; j < orden.length; j++) {
       if (j === origenIdx) continue;
-      const dist = distancias[origenIdx][j];
-      const ruta = dist < Infinity ? reconstruirRutaFloyd(predecesores, origenIdx, j) : null;
-      const rutaLabels = ruta
-        ? ruta.map((idx) => grafo.nodos.get(orden[idx])?.label ?? idx).join(' → ')
-        : '—';
-      const div = document.createElement('div');
-      div.className = 'resultado-item';
-      div.innerHTML = `
-        <span class="resultado-path" title="${rutaLabels}">${rutaLabels}</span>
-        ${dist < Infinity
-          ? `<span class="resultado-costo">${dist}</span>`
-          : `<span class="resultado-inf">Sin ruta</span>`}
-      `;
+      const div = crearAcordeonDeCaminos(origenId, orden[j], distancias[origenIdx][j], orden);
       lista.appendChild(div);
     }
 
@@ -660,23 +642,136 @@ function mostrarResultadosFloyd(distancias, predecesores, orden, origenId, desti
     for (let i = 0; i < orden.length; i++) {
       for (let j = 0; j < orden.length; j++) {
         if (i === j) continue;
-        const dist = distancias[i][j];
-        const lA   = grafo.nodos.get(orden[i])?.label ?? i;
-        const lB   = grafo.nodos.get(orden[j])?.label ?? j;
-        const div  = document.createElement('div');
-        div.className = 'resultado-item';
-        div.innerHTML = `
-          <span class="resultado-path">${lA} → ${lB}</span>
-          ${dist < Infinity
-            ? `<span class="resultado-costo">${dist}</span>`
-            : `<span class="resultado-inf">∞</span>`}
-        `;
+        const div = crearAcordeonDeCaminos(orden[i], orden[j], distancias[i][j], orden);
         lista.appendChild(div);
       }
     }
   }
 
   contenedor.classList.add('visible');
+}
+
+/**
+ * Crea el elemento DOM de acordeón de caminos de origen a destino.
+ * @param {string} origenId
+ * @param {string} destinoId
+ * @param {number} distFinal
+ * @param {string[]} orden
+ * @returns {HTMLElement}
+ */
+function crearAcordeonDeCaminos(origenId, destinoId, distFinal, orden) {
+  const div = document.createElement('div');
+  div.className = 'resultados-grupo';
+  div.setAttribute('role', 'listitem');
+
+  const lA = grafo.nodos.get(origenId)?.label ?? origenId;
+  const lB = grafo.nodos.get(destinoId)?.label ?? destinoId;
+
+  if (distFinal === Infinity) {
+    div.innerHTML = `
+      <div class="resultado-header">
+        <span class="resultado-path-main" style="cursor:default; text-decoration:none;">${lA} → ${lB}</span>
+        <span class="resultado-inf">Sin ruta</span>
+      </div>
+    `;
+    return div;
+  }
+
+  const caminos = grafo.obtenerTodosLosCaminos(origenId, destinoId);
+
+  if (caminos.length === 0) {
+    div.innerHTML = `
+      <div class="resultado-header">
+        <span class="resultado-path-main" style="cursor:default; text-decoration:none;">${lA} → ${lB}</span>
+        <span class="resultado-inf">Sin ruta</span>
+      </div>
+    `;
+    return div;
+  }
+
+  // El primer camino es el más corto
+  const shortest = caminos[0];
+  const shortestLabels = shortest.path.map(id => grafo.nodos.get(id)?.label ?? id).join(' → ');
+
+  // Contenido del header
+  let toggleBtnHtml = '';
+  if (caminos.length > 1) {
+    toggleBtnHtml = `
+      <button class="btn-toggle-paths" title="Ver caminos alternativos (${caminos.length - 1})">
+        <span class="material-symbols-outlined" style="font-size:18px;">keyboard_arrow_down</span>
+      </button>
+    `;
+  }
+
+  let headerHtml = `
+    <div class="resultado-header">
+      <span class="resultado-path-main" title="Haga clic para resaltar este camino">${shortestLabels}</span>
+      <span class="resultado-badge-corto">Más corto</span>
+      <span class="resultado-costo-main">${shortest.cost}</span>
+      ${toggleBtnHtml}
+    </div>
+  `;
+
+  // Alternativos (colapsados por defecto)
+  let altHtml = '';
+  if (caminos.length > 1) {
+    const altItems = caminos.slice(1).map((cam, idx) => {
+      const labels = cam.path.map(id => grafo.nodos.get(id)?.label ?? id).join(' → ');
+      return `
+        <div class="alternativo-item" data-path-idx="${idx + 1}" title="Haga clic para resaltar este camino alternativo">
+          <span class="alternativo-path">${labels}</span>
+          <span class="alternativo-costo">Costo: ${cam.cost}</span>
+        </div>
+      `;
+    }).join('');
+    altHtml = `
+      <div class="resultado-alternativos" style="display: none;">
+        ${altItems}
+      </div>
+    `;
+  }
+
+  div.innerHTML = headerHtml + altHtml;
+
+  // Eventos
+  const mainPathEl = div.querySelector('.resultado-path-main');
+  mainPathEl.addEventListener('click', () => {
+    // Desmarcar todos los alternativos activos
+    document.querySelectorAll('.alternativo-item').forEach(el => el.classList.remove('active'));
+    const pathIndices = shortest.path.map(id => orden.indexOf(id));
+    resaltarRutaVisual(pathIndices, orden);
+  });
+
+  const toggleBtn = div.querySelector('.btn-toggle-paths');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      const altContainer = div.querySelector('.resultado-alternativos');
+      const icon = toggleBtn.querySelector('.material-symbols-outlined');
+      if (altContainer.style.display === 'none') {
+        altContainer.style.display = 'flex';
+        icon.textContent = 'keyboard_arrow_up';
+      } else {
+        altContainer.style.display = 'none';
+        icon.textContent = 'keyboard_arrow_down';
+      }
+    });
+  }
+
+  const altItems = div.querySelectorAll('.alternativo-item');
+  altItems.forEach((item, index) => {
+    item.addEventListener('click', () => {
+      // Desmarcar todos los demás alternativos
+      document.querySelectorAll('.alternativo-item').forEach(el => el.classList.remove('active'));
+      item.classList.add('active');
+
+      // Resaltar ruta alternativa seleccionada
+      const selectedPath = caminos[index + 1].path;
+      const selectedIndices = selectedPath.map(id => orden.indexOf(id));
+      resaltarRutaVisualTemp(selectedIndices, orden);
+    });
+  });
+
+  return div;
 }
 
 // ─── Animación visual de ruta ─────────────────────────────────────────────────
@@ -715,13 +810,33 @@ function resaltarRutaVisual(ruta, orden) {
   });
 }
 
+function resaltarRutaVisualTemp(ruta, orden) {
+  cy.elements().removeClass('en-ruta en-ruta-alt origen');
+  cy.batch(() => {
+    cy.getElementById(orden[ruta[0]]).addClass('origen');
+    for (let k = 0; k < ruta.length - 1; k++) {
+      const u = orden[ruta[k]];
+      const v = orden[ruta[k + 1]];
+      cy.getElementById(v).addClass('en-ruta-alt');
+      cy.getElementById(`e${u}_${v}`).addClass('en-ruta-alt');
+    }
+  });
+}
+
 function limpiarResultados(borrarUI = true) {
-  cy.elements().removeClass('en-ruta origen visitado relajada seleccionado-origen procesando');
+  cy.elements().removeClass('en-ruta en-ruta-alt origen visitado relajada seleccionado-origen procesando');
   if (borrarUI) {
     document.getElementById('resultados-container').classList.remove('visible');
     document.getElementById('resultados-lista').innerHTML = '';
     document.getElementById('pasos-info').classList.remove('visible');
     
+    // Ocultar matrices de Floyd
+    document.getElementById('floyd-matrices-section').style.display = 'none';
+    document.getElementById('floyd-dist-tabla').querySelector('thead').innerHTML = '';
+    document.getElementById('floyd-dist-tabla').querySelector('tbody').innerHTML = '';
+    document.getElementById('floyd-recorridos-tabla').querySelector('thead').innerHTML = '';
+    document.getElementById('floyd-recorridos-tabla').querySelector('tbody').innerHTML = '';
+
     // Ocultar reproductor
     reprDetener();
     document.getElementById('reproductor').style.display = 'none';
@@ -945,6 +1060,7 @@ function reprIrAPaso(indice) {
       const destinoId = document.getElementById('sel-destino').value;
       const origenId = document.getElementById('sel-origen').value;
       mostrarResultadosFloyd(reprFinalDistancias, reprFinalPredecesores, reprOrden, origenId, destinoId);
+      mostrarMatricesFloyd(reprFinalDistancias, reprFinalRecorridos, reprOrden);
       
       if (origenId && destinoId && origenId !== destinoId) {
         const i = reprOrden.indexOf(origenId);
@@ -961,6 +1077,7 @@ function reprIrAPaso(indice) {
       }
     } else {
       document.getElementById('resultados-container').classList.remove('visible');
+      document.getElementById('floyd-matrices-section').style.display = 'none';
     }
   }
 }
@@ -1057,4 +1174,69 @@ function renderTablaDistanciasFloyd(indiceActual) {
 function actualizarContadorRepr() {
   document.getElementById('repr-contador').textContent =
     `${reprIndice + 1} / ${reprPasos.length}`;
+}
+
+/**
+ * Renderiza las matrices de distancias y de recorridos de Floyd-Warshall.
+ * @param {number[][]} distancias
+ * @param {(number|null)[][]} recorridos
+ * @param {string[]} orden
+ */
+function mostrarMatricesFloyd(distancias, recorridos, orden) {
+  const seccion = document.getElementById('floyd-matrices-section');
+  const distTabla = document.getElementById('floyd-dist-tabla');
+  const recTabla = document.getElementById('floyd-recorridos-tabla');
+  const n = orden.length;
+
+  if (n === 0) {
+    seccion.style.display = 'none';
+    return;
+  }
+
+  // ─── Matriz de Distancias Mínimas ───
+  // Encabezado
+  const distThead = distTabla.querySelector('thead');
+  distThead.innerHTML = '<tr><th></th>' +
+    orden.map((id) => `<th>${grafo.nodos.get(id)?.label ?? id}</th>`).join('') + '</tr>';
+
+  // Cuerpo
+  const distTbody = distTabla.querySelector('tbody');
+  distTbody.innerHTML = orden.map((rid, i) => {
+    const celdas = orden.map((cid, j) => {
+      const val = distancias[i][j];
+      let cls = '';
+      let txt = val === Infinity ? '∞' : val;
+      if (i === j)          { cls = 'celda-cero'; txt = '0'; }
+      else if (val === Infinity) cls = 'celda-inf';
+      return `<td class="${cls}">${txt}</td>`;
+    }).join('');
+    return `<tr><th>${grafo.nodos.get(rid)?.label ?? rid}</th>${celdas}</tr>`;
+  }).join('');
+
+  // ─── Matriz de Recorridos (Next-hop) ───
+  // Encabezado
+  const recThead = recTabla.querySelector('thead');
+  recThead.innerHTML = '<tr><th></th>' +
+    orden.map((id) => `<th>${grafo.nodos.get(id)?.label ?? id}</th>`).join('') + '</tr>';
+
+  // Cuerpo
+  const recTbody = recTabla.querySelector('tbody');
+  recTbody.innerHTML = orden.map((rid, i) => {
+    const celdas = orden.map((cid, j) => {
+      const nextIdx = recorridos[i][j];
+      let cls = '';
+      let txt = '—';
+      if (nextIdx !== null && nextIdx !== undefined) {
+        const nextId = orden[nextIdx];
+        txt = grafo.nodos.get(nextId)?.label ?? nextId;
+        if (i === j) cls = 'celda-cero';
+      } else {
+        cls = 'celda-inf';
+      }
+      return `<td class="${cls}">${txt}</td>`;
+    }).join('');
+    return `<tr><th>${grafo.nodos.get(rid)?.label ?? rid}</th>${celdas}</tr>`;
+  }).join('');
+
+  seccion.style.display = 'block';
 }

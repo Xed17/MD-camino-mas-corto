@@ -172,6 +172,25 @@
       <div id="resultados-lista" role="list" aria-label="Lista de rutas mínimas"></div>
     </section>
 
+    <!-- ── Matrices de Floyd-Warshall ── -->
+    <section id="floyd-matrices-section" style="display:none;" aria-labelledby="floyd-mat-title">
+      <p class="card-title" id="floyd-mat-title" style="margin-bottom:8px;">Matriz de distancias más cortas</p>
+      <div class="matriz-scroll" role="region" aria-label="Matriz de distancias mínimas" style="margin-bottom:12px;">
+        <table id="floyd-dist-tabla" aria-label="Distancias mínimas Floyd-Warshall">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <p class="card-title" style="margin-bottom:8px;">Matriz de recorridos</p>
+      <div class="matriz-scroll" role="region" aria-label="Matriz de recorridos">
+        <table id="floyd-recorridos-tabla" aria-label="Recorridos Floyd-Warshall">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- ── Matriz de adyacencia ── -->
     <section id="matriz-section" aria-labelledby="mat-title">
       <p class="card-title" id="mat-title" style="margin-bottom:8px;">Matriz de adyacencia</p>

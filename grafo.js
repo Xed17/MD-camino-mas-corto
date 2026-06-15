@@ -165,4 +165,45 @@ class Grafo {
     }
     return false;
   }
+
+  /**
+   * Encuentra todos los caminos simples (sin ciclos) entre un origen y un destino.
+   * @param {string} origenId
+   * @param {string} destinoId
+   * @returns {Array<{path: string[], cost: number}>} Caminos ordenados por costo ascendente.
+   */
+  obtenerTodosLosCaminos(origenId, destinoId) {
+    if (!this.nodos.has(origenId) || !this.nodos.has(destinoId)) return [];
+
+    const caminos = [];
+    const visitados = new Set();
+
+    const dfs = (nodoActualId, pathActual, costoActual) => {
+      if (nodoActualId === destinoId) {
+        caminos.push({ path: [...pathActual], cost: costoActual });
+        return;
+      }
+
+      visitados.add(nodoActualId);
+
+      for (const arista of this.aristas.values()) {
+        if (arista.origen === nodoActualId) {
+          const sigId = arista.destino;
+          if (!visitados.has(sigId)) {
+            pathActual.push(sigId);
+            dfs(sigId, pathActual, costoActual + arista.peso);
+            pathActual.pop();
+          }
+        }
+      }
+
+      visitados.delete(nodoActualId);
+    };
+
+    dfs(origenId, [origenId], 0);
+
+    // Ordenar caminos de menor a mayor costo
+    caminos.sort((a, b) => a.cost - b.cost);
+    return caminos;
+  }
 }

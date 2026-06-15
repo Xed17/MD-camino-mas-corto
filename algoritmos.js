@@ -108,6 +108,9 @@ function floydWarshall(matriz) {
   const pred = Array.from({ length: n }, (_, i) =>
     Array.from({ length: n }, (_, j) => (matriz[i][j] !== INF && i !== j ? i : null))
   );
+  const next = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (matriz[i][j] !== INF || i === j ? j : null))
+  );
   const pasos = [];
 
   for (let k = 0; k < n; k++) {
@@ -118,6 +121,7 @@ function floydWarshall(matriz) {
         if (nueva < dist[i][j]) {
           dist[i][j] = nueva;
           pred[i][j] = pred[k][j];
+          next[i][j] = next[i][k];
           pasos.push({
             k, i, j,
             mejora: true,
@@ -132,10 +136,11 @@ function floydWarshall(matriz) {
       mejora: false,
       descripcion: `Iteración con nodo intermedio k=${k} completada.`,
       snapshotDist: dist.map((r) => [...r]),
+      snapshotNext: next.map((r) => [...r]),
     });
   }
 
-  return { distancias: dist, predecesores: pred, pasos };
+  return { distancias: dist, predecesores: pred, recorridos: next, pasos };
 }
 
 // ─── Utilidades de reconstrucción ────────────────────────────────────────────

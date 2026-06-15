@@ -308,7 +308,7 @@ html, body {
 }
 
 /* ── Matriz de adyacencia ── */
-#matriz-section {
+#matriz-section, #floyd-matrices-section {
   padding: 0 12px 12px;
 }
 
@@ -320,14 +320,16 @@ html, body {
   border: 1px solid var(--md-sys-color-outline-variant);
 }
 
-#matriz-tabla {
+#matriz-tabla, #floyd-dist-tabla, #floyd-recorridos-tabla {
   border-collapse: collapse;
   font-size: .6875rem;
   font-family: 'Roboto Mono', monospace;
   width: 100%;
 }
 
-#matriz-tabla th, #matriz-tabla td {
+#matriz-tabla th, #matriz-tabla td,
+#floyd-dist-tabla th, #floyd-dist-tabla td,
+#floyd-recorridos-tabla th, #floyd-recorridos-tabla td {
   padding: 5px 8px;
   text-align: center;
   border-right: 1px solid var(--md-sys-color-outline-variant);
@@ -335,7 +337,7 @@ html, body {
   min-width: 36px;
 }
 
-#matriz-tabla th {
+#matriz-tabla th, #floyd-dist-tabla th, #floyd-recorridos-tabla th {
   background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface-variant);
   position: sticky;
@@ -343,10 +345,10 @@ html, body {
   z-index: 1;
 }
 
-#matriz-tabla td { color: var(--md-sys-color-on-surface); }
-#matriz-tabla td.celda-cero    { color: var(--md-sys-color-outline); }
-#matriz-tabla td.celda-inf     { color: var(--md-sys-color-outline); }
-#matriz-tabla td.celda-ruta    { background: rgba(103,80,164,.15); color: var(--md-sys-color-primary); }
+#matriz-tabla td, #floyd-dist-tabla td, #floyd-recorridos-tabla td { color: var(--md-sys-color-on-surface); }
+#matriz-tabla td.celda-cero, #floyd-dist-tabla td.celda-cero, #floyd-recorridos-tabla td.celda-cero { color: var(--md-sys-color-outline); }
+#matriz-tabla td.celda-inf, #floyd-dist-tabla td.celda-inf, #floyd-recorridos-tabla td.celda-inf { color: var(--md-sys-color-outline); }
+#matriz-tabla td.celda-ruta, #floyd-dist-tabla td.celda-ruta, #floyd-recorridos-tabla td.celda-ruta { background: rgba(103,80,164,.15); color: var(--md-sys-color-primary); }
 
 /* ── Modal (MD3 Dialog) ── */
 .modal-overlay {
@@ -593,4 +595,117 @@ html, body {
   width: 16px;
   height: 16px;
   cursor: pointer;
+}
+
+/* ── Caminos Alternativos y Acordeones ── */
+.resultados-grupo {
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.resultados-grupo:last-child {
+  border-bottom: none;
+}
+
+.resultado-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.resultado-path-main {
+  font-weight: bold;
+  color: var(--md-sys-color-primary);
+  font-family: 'Roboto Mono', monospace;
+  font-size: .8125rem;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.resultado-path-main:hover {
+  text-decoration: underline;
+}
+
+.resultado-badge-corto {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-primary);
+  font-size: 0.625rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.resultado-costo-main {
+  font-weight: bold;
+  color: var(--md-sys-color-success);
+  white-space: nowrap;
+}
+
+.btn-toggle-paths {
+  background: transparent;
+  border: none;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 50%;
+  transition: background var(--motion-duration-short);
+}
+.btn-toggle-paths:hover {
+  background: rgba(0,0,0,.04);
+}
+
+.resultado-alternativos {
+  margin-top: 4px;
+  padding-left: 12px;
+  border-left: 2px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alternativo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-size: .75rem;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  transition: background var(--motion-duration-short);
+}
+.alternativo-item:hover {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+.alternativo-item.active {
+  background: rgba(103,80,164,.12);
+  font-weight: bold;
+  color: var(--md-sys-color-primary);
+}
+
+.alternativo-path {
+  font-family: 'Roboto Mono', monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.alternativo-costo {
+  font-family: 'Roboto Mono', monospace;
+  margin-left: 8px;
+  white-space: nowrap;
 }
