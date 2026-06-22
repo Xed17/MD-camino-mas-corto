@@ -192,6 +192,7 @@ function inicializarCytoscape() {
   // Eventos del lienzo
   cy.on('tap', 'node', onTapNode);
   cy.on('tap', 'edge', onTapEdge);
+  cy.on('dbltap', 'edge', onDblTapEdge);
   cy.on('tap', (e) => { if (e.target === cy) onTapFondo(e); });
   cy.on('cxttap', 'node', (e) => { if (modo === 'select') iniciarEliminar(e.target); });
   cy.on('cxttap', 'edge', (e) => { if (modo === 'select') iniciarEliminar(e.target); });
@@ -217,7 +218,7 @@ function cambiarModo(nuevoModo) {
   const etiquetas = {
     'add-node': 'Modo: Agregar nodo  · Clic en lienzo',
     'add-edge': 'Modo: Agregar arco  · Clic en nodo origen',
-    'select':   'Modo: Seleccionar',
+    'select':   'Modo: Seleccionar / Mover  · Clic en arco para editar peso',
     'delete':   'Modo: Eliminar  · Clic en elemento',
   };
   document.getElementById('modo-label').textContent = etiquetas[nuevoModo] ?? '';
@@ -322,7 +323,44 @@ function onTapNode(e) {
 }
 
 function onTapEdge(e) {
-  if (modo === 'delete') iniciarEliminar(e.target);
+  if (modo === 'delete') {
+    iniciarEliminar(e.target);
+  } else if (modo === 'select') {
+    iniciarEditarArista(e.target);
+  }
+}
+
+function onDblTapEdge(e) {
+  if (modo === 'select') {
+    iniciarEditarArista(e.target);
+  }
+}
+
+function iniciarEditarArista(edge) {
+  const aid = edge.id();
+  const aristaInfo = grafo.aristas.get(aid);
+  if (!aristaInfo) return;
+
+  const labelOrigen = grafo.nodos.get(aristaInfo.origen)?.label ?? aristaInfo.origen;
+  const labelDestino = grafo.nodos.get(aristaInfo.destino)?.label ?? aristaInfo.destino;
+
+  pedirPeso(
+    `Arista ${labelOrigen} → ${labelDestino}`,
+    (nuevoPeso) => {
+      try {
+        grafo.actualizarPeso(aid, nuevoPeso);
+        edge.data('label', String(nuevoPeso));
+        
+        limpiarResultados();
+        actualizarMatriz();
+        actualizarEstadoEjecutar();
+        mostrarSnackbar(`Arista ${labelOrigen} → ${labelDestino} actualizada a peso ${nuevoPeso}`);
+      } catch (err) {
+        mostrarSnackbar(err.message, true);
+      }
+    },
+    aristaInfo.peso
+  );
 }
 
 function iniciarEliminar(elemento) {
@@ -537,12 +575,17 @@ function ejecutarDijkstra(matriz, orden, origenId) {
   const origenIdx = orden.indexOf(origenId);
   if (origenIdx === -1) { mostrarSnackbar('Nodo origen no encontrado.', true); return; }
 
+  const t0 = performance.now();
   const { distancias, predecesores, pasos } = dijkstra(matriz, origenIdx);
+  const t1 = performance.now();
+  const tiempoMs = t1 - t0;
 
   const animarPasos = document.getElementById('chk-animacion').checked;
   if (animarPasos && pasos.length > 0) {
     reprFinalDistancias = distancias;
     reprFinalPredecesores = predecesores;
+    document.getElementById('pasos-info').classList.add('visible');
+    document.getElementById('pasos-texto').textContent = `${pasos.length} pasos en ${tiempoMs.toFixed(4)} ms`;
     iniciarReproductor(pasos, orden, 'dijkstra', origenIdx, matriz);
     return;
   }
@@ -553,22 +596,27 @@ function ejecutarDijkstra(matriz, orden, origenId) {
   // Resultados textuales
   mostrarResultadosDijkstra(distancias, predecesores, orden, origenIdx, origenId);
 
-  // Mostrar pasos
+  // Mostrar pasos y tiempo
   document.getElementById('pasos-info').classList.add('visible');
-  document.getElementById('pasos-texto').textContent = `${pasos.length} pasos ejecutados`;
+  document.getElementById('pasos-texto').textContent = `${pasos.length} pasos en ${tiempoMs.toFixed(4)} ms`;
 
   // Animar la ruta final para todos los nodos alcanzables
   animarRutasDijkstra(distancias, predecesores, orden, origenIdx, origenId);
 }
 
 function ejecutarFloyd(matriz, orden, origenId, destinoId) {
+  const t0 = performance.now();
   const { distancias, predecesores, recorridos, pasos } = floydWarshall(matriz);
+  const t1 = performance.now();
+  const tiempoMs = t1 - t0;
 
   const animarPasos = document.getElementById('chk-animacion').checked;
   if (animarPasos && pasos.length > 0) {
     reprFinalDistancias = distancias;
     reprFinalPredecesores = predecesores;
     reprFinalRecorridos = recorridos;
+    document.getElementById('pasos-info').classList.add('visible');
+    document.getElementById('pasos-texto').textContent = `${pasos.length} iteraciones en ${tiempoMs.toFixed(4)} ms`;
     iniciarReproductor(pasos, orden, 'floyd', -1, matriz);
     return;
   }
@@ -578,7 +626,7 @@ function ejecutarFloyd(matriz, orden, origenId, destinoId) {
   mostrarMatricesFloyd(distancias, recorridos, orden);
 
   document.getElementById('pasos-info').classList.add('visible');
-  document.getElementById('pasos-texto').textContent = `${pasos.length} iteraciones internas`;
+  document.getElementById('pasos-texto').textContent = `${pasos.length} iteraciones en ${tiempoMs.toFixed(4)} ms`;
 
   // Resaltar ruta si se eligió origen+destino
   if (origenId && destinoId && origenId !== destinoId) {
@@ -888,7 +936,7 @@ function actualizarMatriz() {
 
 // ─── Modal de peso ────────────────────────────────────────────────────────────
 
-function pedirPeso(descripcion, callback) {
+function pedirPeso(descripcion, callback, valorActual = '') {
   const overlay  = document.getElementById('modal-peso');
   const desc     = document.getElementById('modal-peso-desc');
   const input    = document.getElementById('input-peso');
@@ -896,9 +944,14 @@ function pedirPeso(descripcion, callback) {
   const btnCanc  = document.getElementById('modal-peso-cancelar');
 
   desc.textContent = `Peso para: ${descripcion}`;
-  input.value = '';
+  input.value = valorActual;
   overlay.classList.add('open');
-  setTimeout(() => input.focus(), 150);
+  setTimeout(() => {
+    input.focus();
+    if (typeof input.select === 'function') {
+      input.select();
+    }
+  }, 150);
 
   const cerrar = () => {
     overlay.classList.remove('open');
