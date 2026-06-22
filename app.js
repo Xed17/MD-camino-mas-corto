@@ -847,6 +847,7 @@ function animarRutasDijkstra(distancias, predecesores, orden, origenIdx, origenI
 }
 
 function resaltarRutaVisual(ruta, orden) {
+  cy.elements().removeClass('en-ruta en-ruta-alt origen');
   cy.batch(() => {
     cy.getElementById(orden[ruta[0]]).addClass('origen');
     for (let k = 0; k < ruta.length - 1; k++) {
@@ -1089,8 +1090,13 @@ function reprIrAPaso(indice) {
   document.getElementById('repr-slider').value = indice;
   actualizarContadorRepr();
 
-  // Limpiar estilos del paso anterior
-  cy.elements().removeClass('visitado procesando relajada en-ruta');
+  // Limpiar estilos del paso anterior y rutas alternativas
+  cy.elements().removeClass('visitado procesando relajada en-ruta en-ruta-alt origen');
+
+  // Restaurar origen en Dijkstra
+  if (reprAlgoritmo === 'dijkstra' && reprOrigenIdx !== -1) {
+    cy.getElementById(reprOrden[reprOrigenIdx]).addClass('origen');
+  }
 
   const paso = reprPasos[indice];
   document.getElementById('repr-desc').textContent = paso.descripcion;
